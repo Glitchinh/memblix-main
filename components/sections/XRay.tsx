@@ -125,7 +125,10 @@ export default function XRay() {
               </span>
             </FadeUp>
             <FadeUp delay={0.1} className="md:col-span-9">
-              <h2 id="xray-heading" className="font-display display-md">
+              <h2
+                id="xray-heading"
+                className="font-display display-md leading-[0.95]"
+              >
                 <span className="sr-only">
                   Look closer — the panel below reveals what we actually stand
                   for.
@@ -190,7 +193,15 @@ export default function XRay() {
                 </span>
               </div>
 
-              <p className="font-display text-[clamp(2.2rem,7.5vw,7rem)] leading-[0.86]">
+              {/* 0.95, not the 0.9 .font-display default and definitely not
+                  the 0.86 this used to carry. Anton's caps measure 0.878em, so
+                  0.86 made consecutive lines of uppercase *overlap* by 0.018em
+                  (measured: -1.64px at a 92px font) and 0.9 leaves a 0.022em
+                  hairline that reads as touching. 0.95 gives a 0.072em gap —
+                  still tight enough to stack as a block, wide enough that the
+                  light circle can sit between two lines without smearing them
+                  into one another. */}
+              <p className="font-display text-[clamp(2.2rem,7.5vw,7rem)] leading-[0.95]">
                 WE MAKE THINGS
                 <br />
                 PEOPLE ACTUALLY
