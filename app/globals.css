@@ -1,0 +1,757 @@
+/* ==========================================================================
+   MEMBLIX — Design System
+   Black / Red · Gradient-heavy · Motion-first
+   ========================================================================== */
+
+@import "tailwindcss" source(none);
+
+/* Content sources are declared explicitly. Auto-detection is disabled because
+   this project may live inside a parent git repository, which would cause
+   Tailwind to scan unrelated directories. */
+@source "../app";
+@source "../components";
+@source "../lib";
+
+/* --------------------------------------------------------------------------
+   1. TOKENS
+   -------------------------------------------------------------------------- */
+@theme {
+  /* --- Neutrals: layered blacks, never flat #000 --- */
+  --color-void: #040405;
+  --color-carbon: #08080a;
+  --color-ash: #101014;
+  --color-smoke: #18181d;
+  --color-slate: #24242b;
+  --color-steel: #3a3a45;
+
+  /* --- Reds: the full temperature range --- */
+  --color-blood: #ff0033;
+  --color-ember: #ff3555;
+  --color-crimson: #d10029;
+  --color-rust: #8f0019;
+  --color-scab: #4a000d;
+  --color-flare: #ff5e2b;
+
+  /* --- Light --- */
+  --color-bone: #f6f4f1;
+  --color-dust: #8d8d99;
+  --color-fog: #5a5a66;
+
+  /* --- Typography --- */
+  --font-display: var(--font-anton), "Arial Narrow", sans-serif;
+  --font-editorial: var(--font-instrument), "Times New Roman", serif;
+  --font-body: var(--font-grotesk), system-ui, sans-serif;
+  --font-mono: var(--font-mono-jb), ui-monospace, monospace;
+
+  /* --- Easing --- */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out-expo: cubic-bezier(0.87, 0, 0.13, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* --- Animation utilities --- */
+  --animate-aurora: aurora 18s ease-in-out infinite;
+  --animate-conic: conic-spin 4s linear infinite;
+  --animate-float: float 7s ease-in-out infinite;
+  --animate-glow: pulse-glow 3s ease-in-out infinite;
+  --animate-flow: gradient-flow 6s linear infinite;
+  --animate-scan: scanline 8s linear infinite;
+  --animate-blink: blink 1.2s steps(2, start) infinite;
+  --animate-drift-slow: drift 26s ease-in-out infinite;
+}
+
+/* --------------------------------------------------------------------------
+   2. RESET / BASE
+   -------------------------------------------------------------------------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: auto; /* Lenis owns scrolling */
+}
+
+body {
+  margin: 0;
+  background: var(--color-void);
+  color: var(--color-bone);
+  font-family: var(--font-body);
+  font-feature-settings: "ss01", "cv01";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
+}
+
+/* Hide native cursor only where a custom one is actually rendered. */
+@media (hover: hover) and (pointer: fine) {
+  body[data-cursor="on"],
+  body[data-cursor="on"] * {
+    cursor: none;
+  }
+}
+
+::selection {
+  background: var(--color-blood);
+  color: var(--color-bone);
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--color-carbon);
+}
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(var(--color-blood), var(--color-rust));
+  border-radius: 99px;
+}
+
+/* Lenis */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+/* --------------------------------------------------------------------------
+   3. TYPE PRIMITIVES
+
+   These live in @layer components on purpose. Unlayered CSS outranks anything
+   in Tailwind's utilities layer regardless of specificity, so while this block
+   sat outside a layer it silently swallowed every `leading-*` and `tracking-*`
+   utility in the codebase — `font-display leading-[1.05]` computed as 0.82.
+   -------------------------------------------------------------------------- */
+@layer components {
+  .font-display {
+    font-family: var(--font-display);
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    /* Anton's uppercase ink measures 0.89em tall (ink ascent 0.87 + descent
+       0.02) against a 1.51em font box. Any line-height below 0.89 pushes the
+       caps outside the line box, where every overflow-hidden ancestor — the
+       reveal masks, the marquee bands — shaves the tops off. 0.9 is the
+       tightest value that still contains the glyphs. */
+    line-height: 0.9;
+    text-transform: uppercase;
+  }
+
+  .font-editorial {
+    font-family: var(--font-editorial);
+  }
+}
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: clamp(0.6rem, 0.72vw, 0.75rem);
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--color-dust);
+}
+
+/* Fluid display scale — never breaks on small screens */
+.display-xl {
+  font-size: clamp(3.4rem, 15.5vw, 17rem);
+}
+.display-lg {
+  font-size: clamp(2.6rem, 9vw, 9rem);
+}
+.display-md {
+  font-size: clamp(2rem, 5.6vw, 5rem);
+}
+.display-sm {
+  font-size: clamp(1.5rem, 3.4vw, 2.75rem);
+}
+
+/* --------------------------------------------------------------------------
+   4. GRADIENT SYSTEM
+   -------------------------------------------------------------------------- */
+
+/* Animated gradient text */
+.text-grad {
+  background-image: linear-gradient(
+    100deg,
+    var(--color-bone) 0%,
+    var(--color-ember) 32%,
+    var(--color-blood) 50%,
+    var(--color-flare) 66%,
+    var(--color-bone) 100%
+  );
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: gradient-flow 7s linear infinite;
+}
+
+.text-grad-blood {
+  background-image: linear-gradient(
+    170deg,
+    var(--color-ember) 0%,
+    var(--color-blood) 45%,
+    var(--color-rust) 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Outlined display text */
+.text-outline {
+  color: transparent;
+  -webkit-text-stroke: 1px color-mix(in oklab, var(--color-bone) 32%, transparent);
+}
+.text-outline-red {
+  color: transparent;
+  -webkit-text-stroke: 1px color-mix(in oklab, var(--color-blood) 62%, transparent);
+}
+
+/* Conic animated border — the ring that rotates around a card */
+.grad-border {
+  position: relative;
+  isolation: isolate;
+  background: var(--color-carbon);
+}
+.grad-border::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--angle, 0deg),
+    transparent 0%,
+    var(--color-blood) 12%,
+    var(--color-flare) 22%,
+    transparent 38%,
+    transparent 100%
+  );
+  animation: conic-spin 4s linear infinite;
+}
+.grad-border::after {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--color-carbon);
+}
+
+/* Static hairline that warms up on hover */
+.hairline {
+  border: 1px solid color-mix(in oklab, var(--color-bone) 9%, transparent);
+  transition: border-color 0.5s var(--ease-out-expo);
+}
+.hairline:hover {
+  border-color: color-mix(in oklab, var(--color-blood) 55%, transparent);
+}
+
+/* Radial glow behind an element */
+.glow-red {
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--color-blood) 24%, transparent),
+    0 12px 60px -12px color-mix(in oklab, var(--color-blood) 45%, transparent),
+    0 0 120px -30px color-mix(in oklab, var(--color-blood) 30%, transparent);
+}
+
+/* --------------------------------------------------------------------------
+   5. HOLOGRAPHIC / 3D CARDS
+   -------------------------------------------------------------------------- */
+.card-3d {
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+/* In @layer components so the markup's `absolute` utility wins. Unlayered,
+   this `position: relative` outranked it — which collapsed the layer to zero
+   height (its children are all absolutely positioned), so the aura, foil,
+   iridescent film and glare below never painted at all. The relative value
+   stays as the fallback for any use that supplies no positioning utility. */
+@layer components {
+  .holo {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+  }
+}
+
+/* Iridescent film that shifts with pointer position */
+.holo::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      var(--holo-angle, 115deg),
+      transparent 18%,
+      rgba(255, 0, 51, 0.42) 32%,
+      rgba(255, 94, 43, 0.38) 42%,
+      rgba(255, 255, 255, 0.55) 50%,
+      rgba(120, 0, 255, 0.32) 58%,
+      rgba(0, 200, 255, 0.28) 68%,
+      transparent 84%
+    );
+  background-size: 260% 260%;
+  background-position: var(--holo-x, 50%) var(--holo-y, 50%);
+  mix-blend-mode: color-dodge;
+  opacity: var(--holo-opacity, 0);
+  transition: opacity 0.45s var(--ease-out-expo);
+  filter: saturate(1.6) contrast(1.15);
+}
+
+/* Specular glare that tracks the cursor */
+.holo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at var(--glare-x, 50%) var(--glare-y, 50%),
+    rgba(255, 255, 255, 0.28) 0%,
+    rgba(255, 0, 51, 0.14) 28%,
+    transparent 58%
+  );
+  opacity: var(--holo-opacity, 0);
+  transition: opacity 0.45s var(--ease-out-expo);
+  mix-blend-mode: overlay;
+}
+
+/* Foil texture overlay */
+.holo-foil {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.5;
+  background-image: repeating-linear-gradient(
+    var(--holo-angle, 115deg),
+    rgba(255, 255, 255, 0.05) 0px,
+    rgba(255, 0, 51, 0.09) 2px,
+    transparent 4px,
+    transparent 9px
+  );
+  mix-blend-mode: overlay;
+}
+
+/* --------------------------------------------------------------------------
+   ALWAYS-ALIVE FOIL
+
+   Everything above is gated on --holo-opacity, which useHoloTilt writes
+   inline as 0/1 — so a card at rest, and every card on a touch device, had
+   no shine whatsoever. These two layers run on their own clock and are only
+   *intensified* on hover. Layered so utilities still win if one is ever
+   overridden from the markup.
+
+   Both read --sweep-delay, set per card from its index, so the three cards
+   never flash in unison.
+   -------------------------------------------------------------------------- */
+@layer components {
+  /* A narrow specular bar travelling across the card. Pre-blurred and
+     transform-animated, so it composites on the GPU instead of repainting a
+     gradient every frame. */
+  .holo-sweep {
+    position: absolute;
+    top: -45%;
+    bottom: -45%;
+    left: 0;
+    width: 42%;
+    z-index: 3;
+    pointer-events: none;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.05) 18%,
+      rgba(255, 190, 205, 0.38) 40%,
+      rgba(255, 255, 255, 0.72) 50%,
+      rgba(150, 205, 255, 0.4) 60%,
+      rgba(185, 125, 255, 0.18) 78%,
+      transparent 100%
+    );
+    filter: blur(7px);
+    /* `screen` rather than `color-dodge`: dodge blows straight to white over
+       the mid-tone aura, which reads as a blown-out slab instead of foil. */
+    mix-blend-mode: screen;
+    animation: holo-sweep 7s var(--ease-in-out-expo) infinite;
+    animation-delay: var(--sweep-delay, 0s);
+    /* Load-bearing at BOTH ends, and `both` is required rather than `backwards`.
+       Backwards fill keeps the 0% keyframe during the stagger delay; without it
+       the waiting cards render their *base* style — transform: none, opacity 1 —
+       parking a full-strength slab over the left 42% of the card instead of
+       holding it off-screen. Forwards fill covers the reduced-motion case: the
+       accessibility block below forces iteration-count to 1, so the animation
+       actually ends, and with no forwards fill it would snap back to that same
+       base style and leave the bar sitting there permanently. */
+    animation-fill-mode: both;
+    transition: filter 0.5s var(--ease-out-expo);
+    will-change: transform, opacity;
+  }
+
+  /* Broad iridescent wash, drifting slowly, so a resting card still reads as
+     foil rather than flat ink. */
+  .holo-iris {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background: linear-gradient(
+      125deg,
+      rgba(255, 0, 51, 0.22) 0%,
+      rgba(255, 94, 43, 0.16) 22%,
+      rgba(255, 255, 255, 0.2) 38%,
+      rgba(120, 0, 255, 0.18) 56%,
+      rgba(0, 200, 255, 0.16) 72%,
+      rgba(255, 0, 51, 0.22) 100%
+    );
+    background-size: 340% 340%;
+    /* `screen`, not `overlay`: overlay against a backdrop darker than 50% grey
+       multiplies down, so over this card's near-black base the wash would be
+       invisible precisely where the card is darkest. Additive is what makes
+       iridescence read on black. */
+    mix-blend-mode: screen;
+    opacity: 0.6;
+    animation: holo-breathe 16s ease-in-out infinite;
+    animation-delay: var(--sweep-delay, 0s);
+    transition: opacity 0.5s var(--ease-out-expo);
+  }
+
+  .group:hover .holo-iris {
+    opacity: 0.9;
+  }
+
+  /* Brightened rather than sped up — changing animation-duration mid-flight
+     makes the bar jump to a new position in the cycle. */
+  .group:hover .holo-sweep {
+    filter: blur(5px) brightness(1.4);
+  }
+
+  /* Foil on the big stat digits. Starts and ends white so the loop seam is
+     invisible as the gradient wraps. */
+  .holo-stat {
+    background-image: linear-gradient(
+      115deg,
+      #ffffff 0%,
+      #ffd0d8 14%,
+      #ff0033 30%,
+      #ff5e2b 44%,
+      #9ad8ff 58%,
+      #ffd0d8 74%,
+      #ffffff 100%
+    );
+    background-size: 260% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 6px 24px rgba(255, 0, 51, 0.45));
+    animation: gradient-flow 7s linear infinite;
+    animation-delay: var(--sweep-delay, 0s);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   6. SURFACE TEXTURES
+   -------------------------------------------------------------------------- */
+.grain {
+  position: fixed;
+  inset: -50%;
+  z-index: 9998;
+  pointer-events: none;
+  opacity: 0.045;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation: grain-shift 0.7s steps(4) infinite;
+  will-change: transform;
+}
+
+.grid-lines {
+  background-image:
+    linear-gradient(
+      to right,
+      color-mix(in oklab, var(--color-bone) 5%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in oklab, var(--color-bone) 5%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: 72px 72px;
+}
+
+.dot-grid {
+  background-image: radial-gradient(
+    color-mix(in oklab, var(--color-bone) 14%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 26px 26px;
+}
+
+/* Vertical fade mask for edges */
+.mask-fade-y {
+  mask-image: linear-gradient(to bottom, transparent, black 12%, black 88%, transparent);
+}
+.mask-fade-x {
+  mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+}
+
+/* --------------------------------------------------------------------------
+   7. MARQUEE
+   -------------------------------------------------------------------------- */
+.marquee-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: marquee-x var(--marquee-duration, 30s) linear infinite;
+}
+.marquee-track[data-dir="right"] {
+  animation-direction: reverse;
+}
+.marquee-host:hover .marquee-track[data-pause="true"] {
+  animation-play-state: paused;
+}
+
+/* --------------------------------------------------------------------------
+   8. LINK / BUTTON INTERACTIONS
+   -------------------------------------------------------------------------- */
+
+/* Vertical text swap on hover */
+.link-swap {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+}
+.link-swap span {
+  display: block;
+  transition: transform 0.55s var(--ease-out-expo);
+}
+.link-swap span:last-child {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  color: var(--color-blood);
+}
+.link-swap:hover span {
+  transform: translateY(-100%);
+}
+
+/* Underline wipe */
+.link-wipe {
+  position: relative;
+}
+.link-wipe::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  width: 100%;
+  height: 1px;
+  background: var(--color-blood);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.5s var(--ease-out-expo);
+}
+.link-wipe:hover::after {
+  transform: scaleX(1);
+}
+
+/* Fill-from-bottom button */
+.btn-fill {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.btn-fill::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(120deg, var(--color-blood), var(--color-flare));
+  transform: translateY(101%);
+  transition: transform 0.55s var(--ease-out-expo);
+}
+.btn-fill:hover::before {
+  transform: translateY(0);
+}
+
+/* --------------------------------------------------------------------------
+   9. KEYFRAMES
+   -------------------------------------------------------------------------- */
+@keyframes gradient-flow {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 250% 50%;
+  }
+}
+
+@keyframes conic-spin {
+  to {
+    --angle: 360deg;
+  }
+}
+@property --angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+/* The specular bar crosses, rests, then crosses again — the pause is what
+   makes it read as light catching foil rather than a looping scanline. */
+@keyframes holo-sweep {
+  0% {
+    transform: translateX(-160%) rotate(16deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.75;
+  }
+  58% {
+    opacity: 0.75;
+  }
+  72%,
+  100% {
+    transform: translateX(330%) rotate(16deg);
+    opacity: 0;
+  }
+}
+
+@keyframes holo-breathe {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes aurora {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.55;
+  }
+  33% {
+    transform: translate3d(6%, -9%, 0) scale(1.22);
+    opacity: 0.8;
+  }
+  66% {
+    transform: translate3d(-7%, 6%, 0) scale(0.92);
+    opacity: 0.45;
+  }
+}
+
+@keyframes drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(-4%, 5%, 0) rotate(8deg);
+  }
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-14px);
+  }
+}
+
+@keyframes pulse-glow {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes marquee-x {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes grain-shift {
+  0% {
+    transform: translate(0, 0);
+  }
+  25% {
+    transform: translate(-3%, 2%);
+  }
+  50% {
+    transform: translate(2%, -3%);
+  }
+  75% {
+    transform: translate(-2%, -2%);
+  }
+  100% {
+    transform: translate(3%, 3%);
+  }
+}
+
+@keyframes scanline {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(100vh);
+  }
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes rise-in {
+  from {
+    transform: translateY(110%) rotate(4deg);
+  }
+  to {
+    transform: translateY(0) rotate(0deg);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   10. ACCESSIBILITY
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .grain {
+    animation: none;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-blood);
+  outline-offset: 3px;
+}

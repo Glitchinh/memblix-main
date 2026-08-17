@@ -1,0 +1,40 @@
+# deps
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+
+# next
+/.next/
+/out/
+next-env.d.ts
+
+# production
+/build
+
+# misc
+.DS_Store
+*.pem
+Thumbs.db
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# env
+.env
+.env*.local
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+
+# local tooling — launch.json is shared, settings.local.json is per-machine
+.claude/settings.local.json
+
+# scratch screenshots from layout debugging (not site assets — those live in public/)
+*-screenshot.png
