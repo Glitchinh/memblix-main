@@ -13,13 +13,6 @@ import MagneticChars from "@/components/ui/MagneticChars";
 import { FadeUp } from "@/components/ui/RevealText";
 import { useHasPointer, usePrefersReducedMotion } from "@/lib/hooks";
 
-const POLITE_BULLETS = [
-  "Holistic omnichannel activation",
-  "Stakeholder alignment workshops",
-  "Best-in-class synergy frameworks",
-  "Data-informed ideation sprints",
-] as const;
-
 const TRUTH_FRAGMENTS = [
   "WE ARGUE IN PUBLIC",
   "WE SHIP IN WEEKS",
@@ -28,44 +21,56 @@ const TRUTH_FRAGMENTS = [
 ] as const;
 
 /**
- * X-RAY — the pointer punches a hole through the corporate veneer.
+ * A black slab whose copy only exists where a small circle of light touches it.
  *
- * Two layers sit exactly on top of each other. The upper one (the polite
- * agency boilerplate) carries an alpha mask: a radial gradient whose centre
- * is transparent, so wherever the cursor goes the layer stops painting and
- * the honest layer beneath shows through.
+ * The light is a radial gradient painted on the copy block and clipped to the
+ * glyphs with `background-clip: text`, so it lives *inside* the letterforms and
+ * nowhere else — the panel itself never brightens. Core is bone, the falloff
+ * runs through blood, so a word half-inside the circle reads white at the
+ * centre and red at the edge.
  *
- * Touch devices get a scroll-linked wipe instead — a cursor spotlight with no
- * cursor is a dead interaction, and a fake auto-orbiting one reads as decor.
+ * Every text child here is deliberately colourless: the container is
+ * `text-transparent` and the clipped gradient is the only thing painting the
+ * type. Adding a `text-*` colour to any child fills the glyph on top of the
+ * gradient and kills the effect outright.
+ *
+ * Rest state falls out of the geometry for free: at radius 0 a radial gradient
+ * degenerates to "everything is past the last stop", and the last stop is a
+ * fully transparent blood, so nothing is painted until the pointer arrives.
+ *
+ * An earlier version did this as an x-ray — an opaque blackout layer with a
+ * 210px hole tracking the cursor. That lit the whole panel through the hole
+ * rather than the words, which is why the light is now clipped to the text.
+ *
+ * Touch gets the same circle swept across by scroll; a cursor spotlight with no
+ * cursor is a dead interaction. Reduced motion gets the copy plainly lit.
  */
 export default function XRay() {
   const sectionRef = useRef<HTMLElement | null>(null);
-  const stageRef = useRef<HTMLDivElement | null>(null);
+  const copyRef = useRef<HTMLDivElement | null>(null);
   const hasPointer = useHasPointer();
   const reduced = usePrefersReducedMotion();
   const spotlight = hasPointer && !reduced;
 
-  /* ---------- pointer spotlight ---------- */
-  const mx = useMotionValue(-9999);
-  const my = useMotionValue(-9999);
+  /* ---------- pointer light ---------- */
+  const mx = useMotionValue(0);
+  const my = useMotionValue(0);
   const radius = useMotionValue(0);
 
   const sx = useSpring(mx, { stiffness: 320, damping: 30, mass: 0.4 });
   const sy = useSpring(my, { stiffness: 320, damping: 30, mass: 0.4 });
   const sr = useSpring(radius, { stiffness: 180, damping: 22 });
 
-  // Transparent core → the polite layer stops painting there.
-  // Radius 0 degenerates to "everything past the last stop", i.e. fully
-  // opaque, which is exactly the resting state we want.
-  const mask = useMotionTemplate`radial-gradient(circle ${sr}px at ${sx}px ${sy}px, transparent 0%, transparent 54%, #000 82%)`;
-
-  // Hoisted: the ring is rendered conditionally, so these cannot live inside
-  // that branch without breaking the Rules of Hooks.
-  const ringSize = useTransform(sr, (v) => v * 1.42);
+  // Bone core → blood falloff → transparent. The final stop must be fully
+  // transparent for the radius-0 rest state above to come out black.
+  const glow = useMotionTemplate`radial-gradient(circle ${sr}px at ${sx}px ${sy}px, rgba(255,255,255,.97) 0%, rgba(255,158,172,.92) 26%, rgba(255,0,51,.62) 58%, rgba(255,0,51,0) 100%)`;
 
   const onMove = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
-      const node = stageRef.current;
+      // Measured against the copy block, not the stage: the gradient's
+      // positioning area is that block's padding box, and the stage's 1px
+      // border would otherwise offset the light from the cursor.
+      const node = copyRef.current;
       if (!node || !spotlight) return;
       const r = node.getBoundingClientRect();
       mx.set(e.clientX - r.left);
@@ -75,17 +80,17 @@ export default function XRay() {
   );
 
   const onEnter = useCallback(() => {
-    if (spotlight) radius.set(210);
+    if (spotlight) radius.set(130);
   }, [spotlight, radius]);
 
   const onLeave = useCallback(() => {
     radius.set(0);
   }, [radius]);
 
-  // Park the spotlight off-stage on mount so the first frame is never a hole
-  // sitting at 0,0 in the top-left corner.
+  // Park the light at the centre on mount so the first pointer frame grows it
+  // in place instead of flying in from the top-left corner.
   useEffect(() => {
-    const node = stageRef.current;
+    const node = copyRef.current;
     if (!node) return;
     const r = node.getBoundingClientRect();
     mx.jump(r.width / 2);
@@ -94,13 +99,13 @@ export default function XRay() {
     sy.jump(r.height / 2);
   }, [mx, my, sx, sy]);
 
-  /* ---------- touch fallback: scroll-linked wipe ---------- */
+  /* ---------- touch: sweep the same circle on scroll ---------- */
   const { scrollYProgress } = useScroll({
     target: sectionRef,
     offset: ["start 80%", "end 40%"],
   });
-  const wipe = useTransform(scrollYProgress, [0.15, 0.85], [0, 100]);
-  const clip = useMotionTemplate`inset(0% 0% 0% ${wipe}%)`;
+  const sweepX = useTransform(scrollYProgress, [0.12, 0.88], ["4%", "96%"]);
+  const sweepGlow = useMotionTemplate`radial-gradient(circle 130px at ${sweepX} 58%, rgba(255,255,255,.97) 0%, rgba(255,158,172,.92) 26%, rgba(255,0,51,.62) 58%, rgba(255,0,51,0) 100%)`;
 
   return (
     <section
@@ -122,163 +127,89 @@ export default function XRay() {
             <FadeUp delay={0.1} className="md:col-span-9">
               <h2 id="xray-heading" className="font-display display-md">
                 <span className="sr-only">
-                  What agencies say, and what we actually mean.
+                  Look closer — the panel below reveals what we actually stand
+                  for.
                 </span>
                 <span aria-hidden="true" className="text-bone">
-                  <MagneticChars text="WHAT THEY SAY" />
+                  <MagneticChars text="LOOK" />
                 </span>
                 <br />
                 <span aria-hidden="true" className="text-grad-blood">
-                  <MagneticChars text="VS. WHAT WE MEAN" />
+                  <MagneticChars text="CLOSER." />
                 </span>
               </h2>
               <p className="mt-5 max-w-[42ch] font-body text-sm leading-relaxed text-dust">
                 {spotlight
-                  ? "Drag your cursor across the panel. The brochure burns away where you look."
-                  : "Keep scrolling — the brochure burns away."}
+                  ? "The panel is black on purpose. Move your cursor across it — the light only lives inside the letters."
+                  : "The panel is black on purpose. Keep scrolling and the light travels through the letters."}
               </p>
             </FadeUp>
           </div>
 
           {/* ---- The stage ---- */}
           <div
-            ref={stageRef}
             onPointerMove={onMove}
             onPointerEnter={onEnter}
             onPointerLeave={onLeave}
-            className="relative isolate min-h-[74vh] overflow-hidden rounded-[26px] border border-bone/12"
+            className="relative isolate min-h-[74vh] overflow-hidden rounded-[26px] border border-bone/12 bg-void"
             data-cursor-hover
-            data-cursor-label={spotlight ? "X-Ray" : undefined}
+            data-cursor-label={spotlight ? "Light" : undefined}
           >
-            {/* ============ TRUTH LAYER (underneath) ============ */}
-            <div aria-hidden="true" className="absolute inset-0">
-              <div
-                className="absolute inset-0"
-                style={{
-                  background: `
-                    radial-gradient(75% 60% at 18% 12%, rgba(255,0,51,.72), transparent 62%),
-                    radial-gradient(65% 65% at 82% 78%, rgba(255,94,43,.58), transparent 60%),
-                    radial-gradient(50% 50% at 50% 50%, rgba(209,0,41,.5), transparent 70%),
-                    linear-gradient(150deg,#2a0009,#0b0002 70%)
-                  `,
-                }}
-              />
-              <div className="absolute inset-0 animate-aurora opacity-60 mix-blend-color-dodge">
-                <div
-                  className="h-full w-full"
-                  style={{
-                    background:
-                      "conic-gradient(from 0deg,transparent,rgba(255,94,43,.35),transparent 40%,rgba(255,0,51,.4),transparent)",
-                  }}
-                />
-              </div>
-              <div className="absolute inset-0 dot-grid opacity-40" />
-            </div>
+            {/* A flat black rectangle reads as a broken element. `.grid-lines`
+                is bone at 5%; halved, it is just enough to say "surface". */}
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 grid-lines opacity-50"
+            />
 
-            {/* Truth content — real text, so it is in the DOM once and read once */}
-            <div className="relative z-[1] flex min-h-[74vh] flex-col justify-between p-7 sm:p-12">
+            {/* The lit copy. Colour comes exclusively from the clipped
+                gradient — see the note at the top of this file. */}
+            <motion.div
+              ref={copyRef}
+              className="relative z-[1] flex min-h-[74vh] flex-col justify-between gap-10 p-7 text-transparent sm:p-12"
+              style={
+                reduced
+                  ? { color: "#f6f4f1" }
+                  : {
+                      backgroundImage: spotlight ? glow : sweepGlow,
+                      backgroundRepeat: "no-repeat",
+                      WebkitBackgroundClip: "text",
+                      backgroundClip: "text",
+                      // Follows the painted result, so only the lit glyphs
+                      // bleed — the black panel stays black.
+                      filter: "drop-shadow(0 0 26px rgba(255,0,51,.38))",
+                    }
+              }
+            >
               <div className="flex items-start justify-between gap-6">
-                <span className="rounded-full border border-bone/40 bg-void/30 px-4 py-1.5 font-mono text-[9.5px] tracking-[0.2em] uppercase backdrop-blur-sm">
+                <span className="font-mono text-[9.5px] tracking-[0.2em] uppercase">
                   Unfiltered
                 </span>
-                <span className="font-mono text-[9.5px] tracking-[0.2em] uppercase text-bone/70">
+                <span className="font-mono text-[9.5px] tracking-[0.2em] uppercase">
                   No account managers were involved
                 </span>
               </div>
 
-              <div>
-                <p className="font-display text-[clamp(2.2rem,7.5vw,7rem)] leading-[0.86] text-bone">
-                  WE MAKE THINGS
-                  <br />
-                  <span className="text-outline">PEOPLE ACTUALLY</span>
-                  <br />
-                  REMEMBER.
-                </p>
-              </div>
+              <p className="font-display text-[clamp(2.2rem,7.5vw,7rem)] leading-[0.86]">
+                WE MAKE THINGS
+                <br />
+                PEOPLE ACTUALLY
+                <br />
+                REMEMBER.
+              </p>
 
-              <ul className="mt-8 flex flex-wrap gap-x-7 gap-y-2">
+              <ul className="flex flex-wrap gap-x-7 gap-y-2">
                 {TRUTH_FRAGMENTS.map((f) => (
                   <li
                     key={f}
-                    className="flex items-center gap-2 font-mono text-[10px] tracking-[0.16em] uppercase text-bone"
+                    className="flex items-center gap-2 font-mono text-[10px] tracking-[0.16em] uppercase"
                   >
                     <span aria-hidden="true">✳</span>
                     {f}
                   </li>
                 ))}
               </ul>
-            </div>
-
-            {/* ============ POLITE LAYER (masked away by the pointer) ============ */}
-            <motion.div
-              aria-hidden="true"
-              className="absolute inset-0 z-[2] bg-carbon"
-              style={
-                spotlight
-                  ? {
-                      maskImage: mask,
-                      WebkitMaskImage: mask,
-                      maskRepeat: "no-repeat",
-                      WebkitMaskRepeat: "no-repeat",
-                    }
-                  : { clipPath: clip }
-              }
-            >
-              <div className="absolute inset-0 grid-lines opacity-30" />
-              <div
-                className="absolute inset-0"
-                style={{
-                  background:
-                    "radial-gradient(90% 70% at 50% 40%, rgba(255,0,51,.05), transparent 70%)",
-                }}
-              />
-
-              <div className="relative flex min-h-[74vh] flex-col justify-between p-7 sm:p-12">
-                <div className="flex items-start justify-between gap-6">
-                  <span className="rounded-full border border-bone/15 px-4 py-1.5 font-mono text-[9.5px] tracking-[0.2em] uppercase text-dust">
-                    Approved copy
-                  </span>
-                  <span className="font-mono text-[9.5px] tracking-[0.2em] uppercase text-fog">
-                    Rev. 14 — legal signed off
-                  </span>
-                </div>
-
-                <div>
-                  <p className="max-w-[24ch] font-display text-[clamp(2.2rem,7.5vw,7rem)] leading-[0.86] text-bone/25">
-                    WE LEVERAGE HOLISTIC BRAND SYNERGY.
-                  </p>
-                </div>
-
-                <ul className="mt-8 flex flex-wrap gap-x-7 gap-y-2">
-                  {POLITE_BULLETS.map((b) => (
-                    <li
-                      key={b}
-                      className="flex items-center gap-2 font-mono text-[10px] tracking-[0.16em] uppercase text-fog"
-                    >
-                      <span>—</span>
-                      {b}
-                    </li>
-                  ))}
-                </ul>
-              </div>
             </motion.div>
-
-            {/* Spotlight ring, so the hole feels like an instrument */}
-            {spotlight && (
-              <motion.div
-                aria-hidden="true"
-                className="pointer-events-none absolute z-[3] rounded-full border border-blood/70"
-                style={{
-                  left: sx,
-                  top: sy,
-                  width: ringSize,
-                  height: ringSize,
-                  translateX: "-50%",
-                  translateY: "-50%",
-                  boxShadow: "0 0 40px rgba(255,0,51,.35)",
-                }}
-              />
-            )}
           </div>
         </div>
       </div>
